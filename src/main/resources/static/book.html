@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book</title>
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing: border-box;
+        }
+        body{
+            font-family:Georgia, serif;
+            background: #f9f9f9;
+            color:#333;
+        }
+        header{
+            background: #7d9e7d;
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 a{
+            font-size:24px;
+        }
+        header a{
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 14px;
+        }
+        header a:hover{
+            color:#d4e8d4;
+        }
+        .container{
+            max-width:700px;
+            margin:40px auto;
+            background:white;
+            border-radius:8px;
+            padding:40px;
+            box-shadow:0 2px 6px rgba(0,0,0,0.1);
+            display:flex;
+            gap:30px;
+        }
+        .cover img{
+            width:160px;
+            border-radius:4px;
+        }
+        .details h2{
+            font-size:22px;
+            margin-bottom: 8px;
+        }
+        .details p{
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 6px;
+        }
+        .badge{
+            display:inline-block;
+            padding:4px 10px;
+            border-radius:12px;
+            font-size:13px;
+            margin:10px 0;
+        }
+        .available{
+            background: #d4edda;
+            color: #155724;
+        }
+        .unavailable{
+            background: #f8d7da;
+            color: #721c24;
+        }
+        button{
+            padding:10px 20px;
+            border:none;
+            border-radius:4px;
+            font-size:14px;
+            cursor:pointer;
+            margin-top:12px;
+            margin-right:10px;
+            display: block;
+
+        }
+        .btn-checkout{
+            background:#7d9e7d;
+            color:white;
+        }
+        .btn-checkout:hover{
+            background:#6a8c6a;
+        }
+        .btn-hold{
+            background: #e8f0e8;
+            color: #5a7a5a;
+        }
+        .btn-hold:hover{
+            background: #d4e8d4;
+        }
+        .msg-success{
+            background: #d4edda;
+            color:#155724;
+            padding:20px;
+
+        }
+        .msg-error{
+            background: #f8d7da;
+            color: #721c24;
+        }
+        @media(max-width: 480px){
+            header{
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            header h1 a {
+                font-size:16px;
+            }
+            #nav-links{
+                width:100%;
+                display:flex;
+                justify-content: space-between;
+                flex-wrap:wrap;
+            }
+            header a{
+                font-size:12px;
+                margin-left:0;
+            }
+            .container{
+                flex-direction:column;
+                padding:20px;
+            }
+            .cover img{
+                width:100%;
+                max-width:200px;
+            }
+        }
+        @media(max-width:750px){
+            header{
+                flex-direction: column;
+                align-items:flex-start;
+                gap:10px;
+            }
+            #nav-links{
+                width:100%;
+                display:flex;
+                flex-wrap:wrap;
+                gap:10px;
+            }
+            #nav-links span{
+                width:100%;
+            }
+            header a{
+                margin-left:0;
+            }
+        }
+
+    </style>
+</head>
+<body>
+<header>
+    <h1><a href="index.html">My Home Library</a></h1>
+    <div id="nav-links"></div>
+</header>
+
+<div class="container" id="book-detail">
+    <p>Loading...</p>
+</div>
+<script>
+    const API = 'http://localhost:8080';
+    function updateNav(){
+        const userId = localStorage.getItem('userId');
+        const userName = localStorage.getItem('userName');
+        const nav = document.getElementById('nav-links');
+        if (userId) {
+            nav.innerHTML = `<span style="color:white; font-size:14px; margin-right:10px;">Hi, ${userName}!</span>
+                <a href="index.html">Catalog</a>
+                <a href="account.html">My Account</a>
+                <a href="#" onclick="logout()">Logout</a>`;
+        } else {
+            nav.innerHTML = `
+                <a href="index.html">Catalog</a>
+                <a href="login.html">Login</a>
+                <a href="signup.html">Sign Up</a>`;
+        }
+    }
+    function logout(){
+        localStorage.removeItem('userId');
+        localStorage.removeItem('userName');
+        window.location.href = 'index.html';
+    }
+
+    const params=new URLSearchParams(window.location.search);
+    const bookId=params.get('id');
+    fetch(`${API}/books`)
+        .then(res=>res.json())
+        .then(books=>{
+            const book = books.find(b => b.bookId == bookId);
+            if(!book){
+                document.getElementById('book-detail').innerHTML = '<p>Book not found.</p>';
+                return;
+            }
+            const coverUrl = book.coverUrl || `https://covers.openlibrary.org/b/title/${encodeURIComponent(book.title)}-M.jpg`;
+            const userId = localStorage.getItem('userId');
+            Promise.all([
+                userId?fetch(`${API}/checkouts/user/${userId}`).then(r=>r.json()):Promise.resolve([]),
+                userId?fetch(`${API}/holds/user/${userId}`).then(r=>r.json()):Promise.resolve([]),
+            ]).then(([checkouts,holds])=>{
+                console.log('holds:', holds);
+                console.log('book.bookId:', book.bookId);
+                console.log('alreadyOnHold:', holds.some(h => h.bookId == book.bookId));
+                console.log('holds data:', JSON.stringify(holds));
+                const alreadyCheckedOut=checkouts.some(c => c.bookId === book.bookId);
+                const alreadyOnHold = holds.some(h => h.bookId == book.bookId);
+                const readyHold = holds.find(h => h.bookId == book.bookId && h.status === 'ready');
+                let buttonHTML='';
+                if(alreadyCheckedOut){
+                    buttonHTML=`<p style="color:#7d9e7d; margin-top:12px;">You've already checked this out.</p>`;
+                }
+                else if (readyHold) {
+                    buttonHTML = `<p style="color:#155724; margin-top:12px;">Your hold is ready — come pick it up!</p>`;
+                }
+                else if(alreadyOnHold){
+                    const hold = holds.find(h => h.bookId == book.bookId);
+                    buttonHTML = `
+                        <p style="color:#7d9e7d; margin-top:12px;">You're already on the waitlist for this book.</p>
+                        <button class="btn-hold" onclick="cancelHold(${hold.holdId})" style="background:#f8d7da; color:#721c24; margin-top:8px;">Cancel Hold</button>`;
+
+                }
+                else if(book.available){
+                    buttonHTML=`<p style="color:#7d9e7d; margin-top:12px;">This book is available — ready to check out today!</p>`;
+                }
+                else{
+                    buttonHTML=`<button class="btn-hold" onclick="placeHold(${book.bookId})">Place Hold</button>`;
+                }
+                document.getElementById('book-detail').innerHTML=`
+                <div class="cover">
+                    <img src="${coverUrl}" alt="${book.title}" onerror="this.style.display='none'">
+                </div>
+                <div class="details">
+                    <h2>${book.title}</h2>
+                    <span class="badge ${!book.available && !readyHold ? 'unavailable' : readyHold ? 'available' : 'available'}">
+                        ${!book.available && !readyHold ? 'Checked Out' : readyHold ? 'Ready for Pickup!' : 'Available'}
+                    </span>
+                    <p>Genre: ${book.genre}</p>
+                    <p>Age Rating: ${book.ageRating}+</p>
+                    <p>${book.description}</p>
+
+                ${buttonHTML}
+                 <div class="message" id="message"></div>
+                </div>
+            `
+            })
+
+        })
+
+    function checkout(bookId){
+        const userId = localStorage.getItem('userId');
+        if (!userId) {
+            window.location.href = 'login.html';
+            return;
+        }
+        fetch(`${API}/checkouts/checkout?userId=${userId}&bookId=${bookId}`, { method: 'POST' })
+            .then(res=>res.text())
+            .then(msg=>{
+                const m = document.getElementById('message');
+                m.style.display = 'block';
+                m.className = 'message msg-success';
+                m.innerText = msg;
+            })
+            .then(()=>{
+                const btn=document.querySelector('.btn-checkout');
+                btn.style.display='none';
+            })
+            .catch(msg=>{
+                const m = document.getElementById('message');
+                m.style.display = 'block';
+                m.className = 'message msg-error';
+                m.innerText = 'Something went wrong. Please try again.';
+            })
+
+    }
+
+    function placeHold(bookId){
+        const userId = localStorage.getItem('userId');
+        if (!userId) {
+            window.location.href = 'login.html';
+            return;
+        }
+        fetch(`${API}/holds/place?userId=${userId}&bookId=${bookId}`, {method: 'POST'})
+            .then(res=>res.text())
+            .then(msg=>{
+                const m = document.getElementById('message');
+                m.style.display = 'block';
+                m.className = 'message msg-success';
+                if (msg === 'Hold placed!') {
+                    m.className = 'message msg-success';
+                    m.innerText = msg;
+                    document.querySelector('.btn-hold').outerHTML =
+                        `<p style="color:#7d9e7d; margin-top:12px;">You already have this book on hold.</p>`;
+
+                } else {
+                    m.className = 'message msg-error';
+                    m.innerText = msg;
+                }
+            })
+
+            .catch(msg=>{
+                const m = document.getElementById('message');
+                m.style.display = 'block';
+                m.className = 'message msg-error';
+                m.innerText = 'Something went wrong. Please try again.';
+            })
+    }
+
+    function cancelHold(holdId){
+        fetch(`${API}/holds/cancel/${holdId}`, {method: 'PUT'})
+            .then(res=>res.text())
+            .then(()=>window.location.reload())
+            .catch(()=>alert('Something went wrong'));
+    }
+    updateNav();
+</script>
+</body>
+</html>

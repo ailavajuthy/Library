@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin</title>
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing: border-box;
+        }
+        body{
+            font-family:Georgia, serif;
+            background: #f9f9f9;
+            color:#333;
+        }
+        header{
+            background: #7d9e7d;
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 a{
+            font-size:24px;
+        }
+        header a{
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 14px;
+        }
+        header a:hover{
+            color:#d4e8d4;
+        }
+        .container{
+            padding:30px 40px;
+        }
+        h2{
+            font-size:20px;
+            margin-bottom:16px;
+            margin-top:30px;
+            color:#5a7a5a;
+            border-bottom: 2px solid #e8f0e8;
+            padding-bottom:8px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            border-left: 4px solid #5a7a5a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        select, input{
+            padding:8px;
+            border:1px solid #b5ccb5;
+            border-radius:4px;
+            font-size:14px;
+            margin-right:8px;
+        }
+        button{
+            padding:8px 16px;
+            border:none;
+            border-radius:4px;
+            font-size:14px;
+            cursor:pointer;
+        }
+        .btn-green{
+            background: #7d9e7d;
+            color:white;
+        }
+        .btn-green:hover{
+            background: #6a8c6a;
+        }
+        .btn-red{
+            background: #f8d7da;
+            color:#721c24;
+        }
+        .btn-red:hover{
+            background: #f1b0b7;
+        }
+
+        .login-box{
+            max-width: 400px;
+            margin: 80px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            border-top: 4px solid #5a7a5a;
+        }
+        .login-box h2{
+            margin-bottom:20px;
+        }
+        .form-group{
+            margin-bottom:16px;
+        }
+        .form-group input{
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #b5ccb5;
+            border-radius:4px;
+            font-size:14px;
+        }
+        .error{
+            color: #721c24;
+            background: #f8d7da;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 12px;
+            font-size: 14px;
+            display: none;
+        }
+        @media(max-width: 480px){
+            header{
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            header h1 a {
+                font-size:16px;
+            }
+            #nav-links{
+                width:100%;
+                display:flex;
+                justify-content: space-between;
+                flex-wrap:wrap;
+            }
+            header a{
+                font-size:12px;
+                margin-left:0;
+            }
+        }
+        @media(max-width:750px){
+            header{
+                flex-direction: column;
+                align-items:flex-start;
+                gap:10px;
+            }
+            #nav-links{
+                width:100%;
+                display:flex;
+                flex-wrap:wrap;
+                gap:10px;
+            }
+            #nav-links span{
+                width:100%;
+            }
+            header a{
+                margin-left:0;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Admin Panel</h1>
+    <div>
+        <a href="index.html">View Site</a>
+        <a href="#" onclick="adminLogout()">Logout</a>
+    </div>
+</header>
+<div id="admin-content"></div>
+
+<script>
+    const API='http://localhost:8080'
+    const ADMIN_PASSWORD='Aditi06116!'
+    function adminLogout(){
+        localStorage.removeItem('adminLoggedIn');
+        window.location.reload();
+    }
+
+    function adminLogin(){
+        const password = document.getElementById('adminPassword').value;
+        if(password===ADMIN_PASSWORD){
+            localStorage.setItem('adminLoggedIn', true);
+            loadAdminPanel();
+        }
+        else{
+            document.getElementById('adminError').style.display = 'block';
+        }
+    }
+    function showLoginForm(){
+        document.getElementById('admin-content').innerHTML=
+            `<div class="login-box">
+                    <h2>Admin Login</h2>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="adminPassword" placeholder="Enter admin password">
+             </div>
+              <button class="btn-green" onclick="adminLogin()">Login</button>
+              <div class="error" id="adminError">Incorrect password.</div>
+            </div>`
+    }
+
+    function loadAdminPanel(){
+        document.getElementById('admin-content').innerHTML=
+            `
+            <div class="container">
+                <h2>Check Out a Book</h2>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <select id="checkoutUser"></select>
+                     <select id="checkoutBook"></select>
+                     <button class="btn-green" onclick="adminCheckout()">Check Out</button>
+                </div>
+                <div id="checkoutMsg" style="margin-top:10px; font-size:14px;"></div>
+                <h2>Active Checkouts</h2>
+                <div id="activeCheckouts"><p class="empty">Loading...</p></div>
+                <h2>Active Holds</h2>
+                <div id="activeHolds"><p class="empty">Loading...</p></div>
+                <h2>Add New Book</h2>
+                <div style="display:flex; flex-direction:column; gap:10px; max-width:500px;">
+                    <input type="text" id="newTitle" placeholder="Title">
+                    <select id="newAuthor">
+                        <option value="">Select existing author</option>
+                    </select>
+                    <input type="text" id="newAuthorName" placeholder="Or type new author name">
+                    <input type="text" id="newGenre" placeholder="Genre">
+                    <input type="number" id="newAge" placeholder="Age rating">
+                    <input type="text" id="newCover" placeholder="Cover URL (optional)">
+                    <textarea id="newDescription" placeholder="Description (optional)" style="padding:8px; border:1px solid #b5ccb5; border-radius:4px; font-size:14px; height:100px;"></textarea>
+                    <button class="btn-green" onclick="addBook()" style="width:fit-content;">Add Book</button>
+                    <div id="addBookMsg" style="font-size:14px;"></div>
+                </div>
+           </div>
+            `;
+        loadDropdowns();
+        loadActiveCheckouts();
+        loadActiveHolds();
+    }
+
+    function loadDropdowns(){
+        fetch(`${API}/users`)
+            .then(r=>r.json())
+            .then(users=>{
+                const select=document.getElementById('checkoutUser');
+                select.innerHTML='<option value="">Select user</option>'
+                users.forEach(u=>{
+                    select.innerHTML+=`<option value="${u.userId}">${u.name}</option>`
+                });
+            });
+        fetch(`${API}/books`)
+            .then(r=>r.json())
+            .then(books=>{
+                const select=document.getElementById('checkoutBook');
+                select.innerHTML='<option value="">Select book</option>'
+                books.forEach(b=>{
+                    select.innerHTML+=`<option value="${b.bookId}">${b.title}</option>`
+                });
+            });
+        fetch(`${API}/authors`)
+            .then(r=>r.json())
+            .then(authors=>{
+                const select=document.getElementById('newAuthor');
+                select.innerHTML='<option value="">Select existing author</option>'
+                authors.forEach(a=>{
+                    select.innerHTML+=`<option value="${a.authorId}">${a.name}</option>`
+                });
+            });
+    }
+
+    function loadActiveCheckouts(){
+        Promise.all([
+            fetch(`${API}/books`).then(r=>r.json()),
+            fetch(`${API}/users`).then(r=>r.json())
+        ]).then(([books,users])=>{
+            const getTitle=id=>books.find(b=>b.bookId===id)?.title||`Book #${id}`;
+            const getName = id => users.find(u => u.userId === id)?.name || `User #${id}`;
+
+            fetch(`${API}/checkouts`)
+                .then(r=>r.json())
+                .then(checkouts=>{
+                    const active=checkouts.filter(c=>!c.returned);
+                    const div=document.getElementById('activeCheckouts');
+                    if(active.length===0){
+                        div.innerHTML = '<p class="empty">No active checkouts.</p>';
+                        return;
+                    }
+                    div.innerHTML='';
+                    active.forEach(c=>{
+                        const due=new Date(c.checkoutDate);
+                        due.setDate(due.getDate()+14);
+                        const today=new Date();
+                        const overdue=today>due;
+                        div.innerHTML += `
+                            <div class="card">
+                                <div class="card-info">
+                                    <h3>${getTitle(c.bookId)}</h3>
+                                    <p>Borrower: ${getName(c.userId)}</p>
+                                    <p>Checked out: ${c.checkoutDate}</p>
+                                    <p style="color:${overdue ? '#721c24' : '#666'}">
+                                        Due: ${due.toDateString()} ${overdue ? '— Overdue!' : ''}
+                                    </p>
+                                </div>
+                                <button class="btn-red" onclick="markReturned(${c.checkoutId})">Mark Returned</button>
+                            </div>`;
+                    });
+                });
+        });
+    }
+
+
+    function loadActiveHolds(){
+        Promise.all([
+            fetch(`${API}/books`).then(r=>r.json()),
+            fetch(`${API}/users`).then(r=>r.json())
+        ]).then(([books,users])=>{
+            const getTitle=id=>books.find(b=>b.bookId===id)?.title||`Book #${id}`;
+            const getName = id => users.find(u => u.userId === id)?.name || `User #${id}`;
+
+            fetch(`${API}/holds`)
+                .then(r=>r.json())
+                .then(holds=>{
+                    const active=holds.filter(h => h.status === 'waiting' || h.status === 'ready');
+                    const div=document.getElementById('activeHolds');
+                    if(active.length===0){
+                        div.innerHTML = '<p class="empty">No active holds.</p>';
+                        return;
+                    }
+                    div.innerHTML='';
+                    active.forEach(h=>{
+                        div.innerHTML += `
+                            <div class="card">
+                                <div class="card-info">
+                                    <h3>${getTitle(h.bookId)}</h3>
+                                    <p>Borrower: ${getName(h.userId)}</p>
+                                    <p>Hold Placed: ${h.holdDate}</p>
+                                    <p style="color:${h.status === 'ready' ? '#155724' : '#666'}">
+                                    Status: ${h.status === 'ready' ? '✅ Ready for pickup!' : 'Waiting'}
+                                    </p>
+                                </div>
+                            </div>`;
+                    });
+                });
+        });
+    }
+    function adminCheckout(){
+        const userId = document.getElementById('checkoutUser').value;
+        const bookId = document.getElementById('checkoutBook').value;
+        const msg = document.getElementById('checkoutMsg');
+
+        if (!userId || !bookId) {
+            msg.style.color = '#721c24';
+            msg.innerText = 'Please select a user and a book.';
+            return;
+        }
+        fetch(`${API}/checkouts/checkout?userId=${userId}&bookId=${bookId}`, {method: 'POST'})
+            .then(r=>r.text())
+            .then(response=>{
+                msg.style.color='#155724';
+                msg.innerText = response;
+                loadDropdowns();
+                loadActiveCheckouts();
+            })
+            .catch(()=>{
+                msg.style.color = '#721c24';
+                msg.innerText = 'Something went wrong.';
+            })
+        window.location.reload();
+    }
+
+    function markReturned(checkoutID){
+        fetch(`${API}/checkouts/return/${checkoutID}`, {method: 'PUT'})
+            .then(r=>r.text())
+            .then(()=>loadActiveCheckouts())
+            .catch(()=>alert('Something went wrong.'));
+    }
+
+    function addBook(){
+        const title = document.getElementById('newTitle').value.trim();
+        const authorId = document.getElementById('newAuthor').value;
+        const newAuthorName = document.getElementById('newAuthorName').value.trim();
+        const genre = document.getElementById('newGenre').value.trim();
+        const ageRating = document.getElementById('newAge').value;
+        const coverUrl = document.getElementById('newCover').value.trim();
+        const description = document.getElementById('newDescription').value.trim();
+        const msg = document.getElementById('addBookMsg');
+        if(!title||!genre||!ageRating){
+            msg.style.color='#721c24';
+            msg.innerText='Title, genre and age rating are required.';
+            return;
+        }
+        if(!authorId&&!newAuthorName){
+            msg.style.color='#721c24';
+            msg.innerText='Please select or enter an author.';
+            return;
+        }
+        if(newAuthorName){
+            fetch(`${API}/authors`,{
+                method:'POST',
+                headers:{'Content-Type': 'application/json'},
+                body:JSON.stringify({name:newAuthorName})
+            })
+                .then(r=>r.json())
+                .then(author=>saveBook(author.authorId, title, genre, ageRating, coverUrl, description, msg))
+                .catch(()=>{
+                    msg.style.color = '#721c24';
+                    msg.innerText = 'Something went wrong adding the author.';
+                })
+        }
+        else{
+            saveBook(authorId, title, genre, ageRating, coverUrl, description, msg);
+        }
+
+        function saveBook(authorId, title, genre, ageRating, coverUrl, description, msg){
+            fetch(`${API}/books`, {
+                method:'POST',
+                headers:{'Content-Type': 'application/json'},
+                body:JSON.stringify({authorId, title, genre, ageRating:parseInt(ageRating), coverUrl, description, available:true})
+            })
+                .then(r=>r.json())
+                .then(()=>{
+                    msg.style.color = '#155724';
+                    msg.innerText = 'Book added successfully!';
+                    loadDropdowns();
+                    document.getElementById('newTitle').value = '';
+                    document.getElementById('newAuthorName').value = '';
+                    document.getElementById('newGenre').value = '';
+                    document.getElementById('newAge').value = '';
+                    document.getElementById('newCover').value = '';
+                    document.getElementById('newDescription').value = '';
+                })
+                .catch(()=>{
+                    msg.style.color = '#721c24';
+                    msg.innerText = 'Something went wrong adding the book.';
+                })
+        }
+    }
+
+    if(localStorage.getItem('adminLoggedIn')==='true') loadAdminPanel();
+    else showLoginForm();
+
+</script>
+</body>
+</html>

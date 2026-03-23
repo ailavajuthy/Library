@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library</title>
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+        }
+
+        body{
+            font-family:Georgia, serif;
+            background: #f9f9f9;
+            color: #333;
+        }
+        header{
+            background: #7d9e7d;
+            color:white;
+            padding:20px 40px;
+            display:flex;
+            justify-content: space-between;
+            align-items:center;
+        }
+        header h1 a{
+            font-size: 24px;
+        }
+        header a{
+            color:white;
+            text-decoration: none;
+            margin-left:20px;
+            font-size: 14px;
+        }
+        header a:hover{
+            color:#d4e8d4;
+        }
+        .search-bar{
+            background:#e8f0e8;
+            padding:20px 40px;
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            align-items:center;
+        }
+        .search-bar input, .search-bar select{
+            padding:10px;
+            font-size: 14px;
+            border: 1px solid #b5ccb5;
+            border-radius:4px;
+            background: white;
+        }
+        .search-bar input{
+            width:250px;
+        }
+        .search-bar button{
+            padding: 10px 20px;
+            background: #7d9e7d;
+            color:white;
+            border:none;
+            border-radius:4px;
+            cursor:pointer;
+            font-size:14px;
+        }
+        .search-bar button:hover{
+            background: #6a8c6a;
+        }
+        .catalog{
+            padding:30px 40px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap:20px;
+        }
+        .book-card{
+            background:white;
+            border-radius:8px;
+            padding:20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s;
+            border-top: 4px solid #7d9e7d;
+        }
+        .book-card:hover{
+            transform: translateY(-4px);
+        }
+        .book-card h3{
+            font-size:15px;
+            margin-bottom:8px;
+        }
+        .book-card p{
+            font-size: 13px;
+            color:#666;
+            margin-bottom: 4px;
+        }
+        .badge{
+            display:inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        .available{
+            background: #d4edda;
+            color: #155724;
+        }
+        .unavailable{
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .banner {
+            display: none;
+            background: #d4edda;
+            color: #155724;
+            padding: 14px 40px;
+            font-size: 14px;
+            align-items: center;
+        }
+        #notification-text{
+            padding-left:10px;
+        }
+        #notification-x{
+            cursor:pointer;
+            font-size:18px;
+            margin-left:20px;
+            color:#7d9e7d;
+
+        }
+        #notification-x:hover{
+            color:#f1b0b7;
+        }
+        @media(max-width: 480px){
+            header{
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            header h1 a {
+                font-size:16px;
+            }
+
+            header a{
+                font-size:12px;
+                margin-left:0;
+            }
+        }
+        @media (max-width: 750px){
+            header{
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            #nav-links{
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            #nav-links span{
+                width: 100%;
+            }
+
+            header a{
+                margin-left: 0;
+            }
+        }
+
+    </style>
+</head>
+<body>
+<header>
+    <h1><a href="index.html">My Home Library</a></h1>
+    <div id="nav-links">
+    </div>
+</header>
+<div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search by title...">
+    <input type="text" id="authorInput" placeholder="Search by author...">
+    <select id="genreFilter">
+        <option value="">All Genres</option>
+        <option value="Fantasy">Fantasy</option>
+        <option value="Adventure">Adventure</option>
+        <option value="Comedy">Comedy</option>
+        <option value="Mystery">Mystery</option>
+        <option value="Educational">Educational</option>
+    </select>
+    <input type="number" id="maxAge" placeholder="Max age rating">
+    <button onclick="searchBooks()">Search</button>
+    <button onclick="loadBooks()">Reset</button>
+</div>
+<div id="notification-banner" class="banner">
+    <span onclick="dismissNotification()" id="notification-x">x</span>
+    <span id="notification-text"></span>
+</div>
+<div class="catalog" id="catalog">
+
+</div>
+
+<script>
+    const API="http://localhost:8080";
+    function loadBooks(){
+        fetch(`${API}/books`).then(res=>res.json()).then(books=>displayBooks(books));
+    }
+    function displayBooks(books){
+        const catalog=document.getElementById('catalog');
+        catalog.innerHTML='';
+        if(books.length==0){
+            catalog.innerHTML='<p style="padding: 20px; color: #666;">No Results</p>';
+            return;
+        }
+        books.forEach(book=>{
+            const card=document.createElement('div');
+            card.className='book-card';
+            const coverUrl = book.coverUrl || `https://covers.openlibrary.org/b/title/${encodeURIComponent(book.title)}-M.jpg`;
+            card.innerHTML = `
+            <img src="${coverUrl}"
+                alt="${book.title}"
+                style="width:100%; height:200px; object-fit:cover; border-radius:4px; margin-bottom:10px;"
+                onerror="this.style.display='none'">
+            <h3>${book.title}</h3>
+            <p>Genre: ${book.genre}</p>
+            <p>Age: ${book.ageRating}+</p>
+            ${book.available ? '<span class="badge available">Available</span>' : ''}
+            `;
+            catalog.appendChild(card);
+            card.onclick = () => window.location.href = `book.html?id=${book.bookId}`;
+        })
+    }
+    loadBooks();
+    const userId = localStorage.getItem('userId');
+    if (userId) {
+        fetch(`${API}/holds/user/${userId}`)
+            .then(r => r.json())
+            .then(holds => {
+                const ready = holds.filter(h => h.status === 'ready');
+                if (ready.length > 0) {
+                    const banner=document.getElementById('notification-banner');
+                    document.getElementById('notification-text').innerText=`Good news! You have ${ready.length} book(s) ready for pickup! Check your account for details.`;
+                    banner.style.display='flex';
+                }
+            });
+    }
+    function dismissNotification() {
+        document.getElementById('notification-banner').style.display = 'none';
+    }
+
+    function searchBooks(){
+        const title=document.getElementById('searchInput').value.trim();
+        const genre=document.getElementById('genreFilter').value;
+        const maxAge=document.getElementById('maxAge').value;
+        const author = document.getElementById('authorInput').value.trim();
+
+        const params=new URLSearchParams();
+        if (title) params.append('title', title);
+        if (genre) params.append('genre', genre);
+        if (maxAge) params.append('maxAge', maxAge);
+        if (author) params.append('author', author);
+
+        fetch(`${API}/books/search?${params.toString()}`).then(res=>res.json()).then(books=>displayBooks(books));
+    }
+
+    function updateNav(){
+        const userId=localStorage.getItem('userId');
+        const userName=localStorage.getItem('userName');
+        const nav=document.getElementById('nav-links');
+        if(userId){
+            nav.innerHTML = `<span style="color:white; font-size:14px;">Hi, ${userName}!</span>
+            <a href="account.html">My Account</a>
+            <a href="#" onclick="logout()">Logout</a>`;
+        }
+        else {
+            nav.innerHTML = `<a href="login.html">Login</a>
+            <a href="signup.html">Sign Up</a>`;
+        }
+    }
+    function logout() {
+        localStorage.removeItem('userId');
+        localStorage.removeItem('userName');
+        window.location.reload();
+    }
+    updateNav();
+</script>
+</body>
+</html>

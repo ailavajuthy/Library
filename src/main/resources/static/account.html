@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Account</title>
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing: border-box;
+        }
+        body{
+            font-family:Georgia, serif;
+            background: #f9f9f9;
+            color:#333;
+        }
+        header{
+            background: #7d9e7d;
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 a{
+            font-size:24px;
+        }
+        header a{
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 14px;
+        }
+        header a:hover{
+            color:#d4e8d4;
+        }
+        .container{
+            padding:30px 40px;
+        }
+        h2{
+            font-size:20px;
+            margin-bottom:16px;
+            margin-top:30px;
+            color:#5a7a5a;
+            border-bottom:2px solid #e8f0e8;
+            padding-bottom:8px;
+        }
+        .card{
+            background: white;
+            border-radius:8px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            border-left: 4px solid #7d9e7d;
+            display:flex;
+            justify-content: space-between;
+            align-items:center;
+        }
+        .card-info h3{
+            font-size:15px;
+            margin-bottom:4px;
+        }
+        .card-info p{
+            font-size:13px;
+            color:#666;
+        }
+        .empty{
+            color: #999;
+            font-size:14px;
+            padding:10px 0;
+        }
+        .not-logged-in{
+            text-align:center;
+            margin-top:100px;
+            color:#666;
+        }
+        .btn-cancel{
+            background:#f8d7da;
+            color:#721c24;
+            border:none;
+            padding:8px 14px;
+            border-radius:4px;
+            cursor:pointer;
+            font-size:13px;
+        }
+        @media(max-width: 480px){
+            header{
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            header h1 a {
+                font-size:16px;
+            }
+
+            header a{
+                font-size:12px;
+                margin-left:0;
+            }
+            #nav-links{
+                width:100%;
+                display:flex;
+                justify-content: space-between;
+                flex-wrap:wrap;
+            }
+        }
+        @media(max-width:750px){
+            header{
+                flex-direction: column;
+                align-items:flex-start;
+                gap:10px;
+            }
+            #nav-links{
+                width:100%;
+                display:flex;
+                flex-wrap:wrap;
+                gap:10px;
+            }
+            #nav-links span{
+                width:100%;
+            }
+            header a{
+                margin-left:0;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1><a href="index.html">My Home Library</a></h1>
+    <div style="margin-left: auto;">
+        <a href="index.html">Catalog</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+
+</header>
+<div class="container" id="content">
+</div>
+<script>
+    const API = 'http://localhost:8080';
+    function logout(){
+        localStorage.removeItem('userId');
+        localStorage.removeItem('userName');
+        window.location.href = 'index.html';
+    }
+    const userId = localStorage.getItem('userId');
+    const userName = localStorage.getItem('userName');
+    const content = document.getElementById('content');
+    if(!userId){
+        content.innerHTML=`
+        <div class="not-logged-in">
+                <p>You need to be logged in to view your account.</p>
+                <br>
+                <a href="login.html">Login</a> or <a href="signup.html">Sign Up</a>
+            </div>`;
+
+    }
+    else{
+        content.innerHTML=`
+            <h2>Welcome, ${userName}!</h2>
+            <h2>Checked Out Books</h2>
+            <div id="checkouts"><p class="empty">Loading...</p></div>
+            <h2>Holds</h2>
+            <div id="holds"><p class="empty">Loading...</p></div>
+        `;
+        Promise.all([
+            fetch(`${API}/checkouts/user/${userId}`).then(r => r.json()),
+            fetch(`${API}/holds/user/${userId}`).then(r => r.json()),
+            fetch(`${API}/books`).then(r => r.json())
+        ]).then(([checkouts, holds, books])=>{
+            const getTitle = (bookId) => {
+                const book = books.find(b => b.bookId === bookId);
+                return book ? book.title : `Book #${bookId}`;
+            };
+            const checkoutDiv = document.getElementById('checkouts');
+            if(checkouts.length===0){
+                checkoutDiv.innerHTML = '<p class="empty">No books currently checked out.</p>';
+            }
+            else{
+                checkoutDiv.innerHTML='';
+                checkouts.forEach(c=>{
+                    const due=new Date(c.checkoutDate);
+                    due.setDate(due.getDate()+14);
+                    const today=new Date();
+                    const overdue=today>due;
+                    checkoutDiv.innerHTML+=`
+                         <div class="card">
+                            <div class="card-info">
+                                <h3>${getTitle(c.bookId)}</h3>
+                                <p>Checked out: ${c.checkoutDate}</p>
+                                <p style="color: ${overdue ? '#721c24' : '#666'};">
+                                Due: ${due.toDateString()} ${overdue?'—Overdue!':''}
+                                </p>
+                        </div>
+                        </div>`;
+
+                })
+            }
+            const holdsDiv = document.getElementById('holds');
+            if(holds.length===0){
+                holdsDiv.innerHTML = '<p class="empty">No books currently on hold.</p>';
+            }
+            else{
+                holdsDiv.innerHTML='';
+                holds.forEach(h=>{
+                    holdsDiv.innerHTML+=`
+                         <div class="card">
+                            <div class="card-info">
+                                <h3>${getTitle(h.bookId)}</h3>
+                                <p>Hold placed: ${h.holdDate}</p>
+                                <p>Status: ${h.status}</p>
+                        </div>
+                        <button class="btn-cancel" onclick="cancelHold(${h.holdId})"> Cancel Hold</button>
+                        </div>`;
+
+                })
+            }
+        });
+
+    }
+
+    function cancelHold(holdId){
+        fetch(`${API}/holds/cancel/${holdId}`, {method: 'PUT'})
+            .then(res=>res.text())
+            .then(()=>window.location.reload())
+            .catch(()=>alert('Something went wrong'));
+    }
+</script>
+</body>
+</html>
